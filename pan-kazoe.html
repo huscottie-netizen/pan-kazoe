@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>パンかぞえ</title>
+<meta name="claude:search" content="パンをタップして1から5まで数える幼児向けゲーム。生地が焼き上がり、日本語の音声が数を読み、最後にひつじがパンを食べて眠る。パステル調のかわいい絵柄。Toddler counting game with bread and a sheep.">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+:root{--line:#8d6650;--wall:#dcebe3;--table:#ecd3b4;--s:min(18.6vw,46vh)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body,button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background-color:var(--wall);
+  background-image:radial-gradient(#ffffff90 5px,transparent 6px);background-size:64px 64px;transition:background-color 2.5s;
+  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#game.night{background-color:#aebfd6}
+#top{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-end;padding-top:8px}
+#sheep{height:100%;max-height:430px;max-width:80vw;display:block;margin-bottom:-6px;overflow:visible}
+#table{flex:none;position:relative;background:var(--table);border-top:5px solid var(--line);
+  padding:14px 0 max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;align-content:center}
+.bread{appearance:none;border:0;background:none;width:var(--s);height:calc(var(--s)*1.12);position:relative;cursor:pointer;outline-offset:-4px}
+.plate{position:absolute;left:5%;right:5%;bottom:9%;height:40%;border-radius:50%;background:#fffaf1;border:4px solid #c9a587}
+.fly{position:absolute;inset:0 0 auto 0;height:var(--s);z-index:3}
+.puff{width:100%;height:100%;transform:scale(.8);transform-origin:50% 80%;transition:transform .5s cubic-bezier(.3,1.9,.5,1)}
+.puff svg{width:100%;height:100%;display:block;overflow:visible}
+.badge{position:absolute;left:50%;bottom:0;width:calc(var(--s)*.34);height:calc(var(--s)*.34);margin-left:calc(var(--s)*-.17);
+  border-radius:50%;background:#f3a6a0;border:4px solid #fff;color:#fff;font:800 calc(var(--s)*.22)/1 "Hiragino Maru Gothic ProN","Kosugi Maru",ui-rounded,sans-serif;
+  display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .35s cubic-bezier(.3,2,.5,1);z-index:4;pointer-events:none}
+.baked .badge{transform:scale(1)}
+.feast .badge{transform:scale(0)}
+/* 生地 → 焼き色 */
+.puff{--a:#fbf1de;--b:#f3e4c8;--h:#fffaf0;--st:#c9ae90}
+.baked .puff{--a:var(--ba,#f0bc6e);--b:var(--bb,#dd9a50);--h:#f9dca2;--st:var(--line);transform:scale(1)}
+.a,.b,.h,.ln,.c{stroke:var(--st);stroke-width:5;stroke-linejoin:round;stroke-linecap:round;transition:fill .5s,stroke .5s}
+.a{fill:var(--a)}.b{fill:var(--b)}.h{fill:var(--h);stroke:none}.ln{fill:none;stroke-width:4}.c{fill:#fff6df;stroke-width:3}
+.d{opacity:.0;transition:opacity .5s}.baked .d{opacity:1}
+.baking .puff{animation:puff .32s ease-in-out infinite alternate;--a:#f8dfae;--b:#efcd95}
+@keyframes puff{from{transform:scale(.8)}to{transform:scale(.9,.98)}}
+.idle .puff{animation:wig 3s ease-in-out infinite;animation-delay:var(--dl)}
+@keyframes wig{0%,80%,100%{transform:scale(.8)}86%{transform:scale(.86,.74)}93%{transform:scale(.76,.86)}}
+.steam{position:absolute;left:0;right:0;top:-12%;height:34%;opacity:0;pointer-events:none;z-index:4}
+.steam svg{width:100%;height:100%}
+.steam path{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round}
+.baked .steam{animation:steam 1.5s ease-out}
+@keyframes steam{0%{opacity:0;transform:translateY(30%)}30%{opacity:1}100%{opacity:0;transform:translateY(-40%)}}
+/* ひつじ */
+#sheep *{stroke-linecap:round;stroke-linejoin:round}
+#sheep .m,#sheep .eo,#sheep .eh,#sheep .es{display:none}
+#sheep[data-m=smile] .m1,#sheep[data-m=open] .m2,#sheep[data-m=chew] .m3,#sheep[data-m=sleep] .m1{display:block}
+#sheep[data-m=smile] .eo,#sheep[data-m=open] .eo,#sheep[data-m=chew] .eh,#sheep[data-m=sleep] .es{display:block}
+#body{transform-origin:150px 260px;animation:breath 3s ease-in-out infinite}
+@keyframes breath{50%{transform:scale(1.015,.98)}}
+.eo{transform-origin:150px 146px;animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.m3{transform-origin:150px 172px;animation:chew .26s infinite alternate}
+@keyframes chew{to{transform:scale(1.25,.6)}}
+#moon{position:absolute;right:9%;top:7%;width:min(16vw,20vh);opacity:0;transition:opacity 2.5s;pointer-events:none}
+.night #moon{opacity:1}
+/* はじめる */
+#start{position:absolute;inset:0;z-index:10;border:0;width:100%;background:#fff8;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#start svg{width:clamp(150px,42vmin,300px);animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.07)}}
+[hidden]{display:none!important}
+@media (orientation:portrait){:root{--s:min(31vw,25vh)}#table{padding-left:3vw;padding-right:3vw}}
+</style>
+</head>
+<body>
+<main id="game">
+  <svg id="moon" viewBox="0 0 100 100" aria-hidden="true"><path d="M62 12A40 40 0 1 0 88 66 34 34 0 0 1 62 12Z" fill="#fff3c4" stroke="#8d6650" stroke-width="4" stroke-linejoin="round"/></svg>
+  <div id="top">
+    <svg id="sheep" data-m="smile" viewBox="0 0 300 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <g id="body">
+        <g fill="#fffdf7" stroke="#8d6650" stroke-width="10">
+          <circle cx="72" cy="215" r="36"/><circle cx="228" cy="215" r="36"/><circle cx="66" cy="160" r="34"/><circle cx="234" cy="160" r="34"/><circle cx="88" cy="110" r="34"/><circle cx="212" cy="110" r="34"/><circle cx="128" cy="86" r="32"/><circle cx="172" cy="86" r="32"/>
+        </g>
+        <g fill="#fffdf7">
+          <circle cx="72" cy="215" r="36"/><circle cx="228" cy="215" r="36"/><circle cx="66" cy="160" r="34"/><circle cx="234" cy="160" r="34"/><circle cx="88" cy="110" r="34"/><circle cx="212" cy="110" r="34"/><circle cx="128" cy="86" r="32"/><circle cx="172" cy="86" r="32"/><rect x="70" y="90" width="160" height="170"/>
+        </g>
+        <g stroke="#8d6650" stroke-width="5">
+          <path d="M112 66C82 62 84 24 116 28 122 4 178 4 184 28 216 24 218 62 188 66L186 84Q150 92 114 84Z" fill="#fff"/>
+          <path d="M113 68Q150 77 187 68" fill="none"/>
+          <path d="M90 134Q56 122 54 146 62 164 92 154Z" fill="#f6d9c4"/>
+          <path d="M210 134Q244 122 246 146 238 164 208 154Z" fill="#f6d9c4"/>
+          <path d="M150 98C196 98 214 124 212 154 210 186 184 200 150 200 116 200 90 186 88 154 86 124 104 98 150 98Z" fill="#fbe8d6"/>
+          <ellipse cx="96" cy="240" rx="20" ry="16" fill="#fbe8d6"/><ellipse cx="204" cy="240" rx="20" ry="16" fill="#fbe8d6"/>
+        </g>
+        <ellipse cx="108" cy="166" rx="12" ry="8" fill="#f7bdb5"/><ellipse cx="192" cy="166" rx="12" ry="8" fill="#f7bdb5"/>
+        <g class="eo" fill="#5b4236"><circle cx="124" cy="148" r="5.5"/><circle cx="176" cy="148" r="5.5"/></g>
+        <g fill="none" stroke="#5b4236" stroke-width="5">
+          <path class="eh" d="M115 151Q124 140 133 151M167 151Q176 140 185 151"/>
+          <path class="es" d="M115 147Q124 157 133 147M167 147Q176 157 185 147"/>
+          <path class="m m1" d="M141 164Q146 172 150 164 154 172 159 164" stroke-width="4"/>
+        </g>
+        <ellipse class="m m2" cx="150" cy="174" rx="15" ry="15" fill="#d9796f" stroke="#5b4236" stroke-width="4"/>
+        <ellipse class="m m3" cx="150" cy="172" rx="8" ry="6" fill="#d9796f" stroke="#5b4236" stroke-width="4"/>
+      </g>
+    </svg>
+  </div>
+  <div id="table"></div>
+  <button id="start" aria-label="はじめる">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="#f3a6a0" stroke="#fff" stroke-width="10"/><path d="M80 62L140 100 80 138Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/></svg>
+  </button>
+</main>
+<script>
+(() => {
+'use strict';
+// ===== ここを変えると調整できます =====
+const NUMS = ['いち','に','さん','よん','ご'];      // 「し」にしたいときは4番目を変更
+const SAY  = {start:'パンを、タッチしてね', eat:'いただきます', end:'ごちそうさまでした'};
+const VOICE_RATE = 0.9, VOICE_PITCH = 1.15;
+// =====================================
+
+const dots = (pts,r,f) => pts.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${r}" ry="${r*.75}" fill="${f}"/>`).join('');
+const BREADS = {
+ shokupan:{n:'しょくパン',s:`<path class="a" d="M38 98C16 86 20 42 62 42H138C180 42 184 86 162 98V154Q162 170 146 170H54Q38 170 38 154Z"/><path class="c" d="M52 92C36 80 40 57 66 57H134C160 57 164 80 148 92V148Q148 156 140 156H60Q52 156 52 148Z"/>`},
+ croissant:{n:'クロワッサン',s:`<path class="a" d="M20 142C16 82 58 42 100 42 142 42 184 82 180 142 178 158 160 158 152 144 142 126 124 118 100 118 76 118 58 126 48 144 40 158 22 158 20 142Z"/><path class="h" d="M84 56Q100 51 116 56 112 66 100 66 88 66 84 56Z"/><path class="ln" d="M72 50Q82 86 70 122M128 50Q118 86 130 122M37 84Q56 104 52 136M163 84Q144 104 148 136"/>`},
+ melonpan:{n:'メロンパン',v:'--ba:#f7dc8c;--bb:#e6b75f',s:`<clipPath id="cm"><ellipse cx="100" cy="108" rx="75" ry="62"/></clipPath><ellipse class="a" cx="100" cy="108" rx="75" ry="62"/><path class="ln" clip-path="url(#cm)" d="M20 110Q70 120 96 180M34 70Q100 90 136 180M80 40Q140 70 172 150M180 110Q130 120 104 180M166 70Q100 90 64 180M120 40Q60 70 28 150"/><g class="d">${dots([[100,66],[70,84],[132,84],[100,104],[56,112],[146,112],[80,136],[122,136]],3.5,'#fffbe8')}</g>`},
+ anpan:{n:'あんパン',v:'--ba:#dd9f5c',s:`<ellipse class="a" cx="100" cy="110" rx="76" ry="58"/><path class="h" d="M44 92Q56 66 84 62 66 76 58 96 50 102 44 92Z"/><g class="d">${dots([[100,82],[88,90],[112,90],[100,97],[80,99],[121,99],[93,106],[109,106]],4,'#5b4236')}</g>`},
+ cornet:{n:'コロネ',s:`<ellipse class="b" cx="34" cy="118" rx="17" ry="15"/><ellipse class="a" cx="56" cy="114" rx="21" ry="26"/><ellipse class="b" cx="82" cy="109" rx="24" ry="36"/><ellipse class="a" cx="112" cy="104" rx="27" ry="46"/><ellipse class="b" cx="142" cy="100" rx="29" ry="55"/><ellipse class="c" cx="154" cy="100" rx="20" ry="42"/><ellipse cx="156" cy="100" rx="14" ry="33" fill="#8a5a45"/><path d="M150 84Q154 76 160 80" stroke="#c08e74" stroke-width="5" fill="none" stroke-linecap="round"/>`},
+ baguette:{n:'フランスパン',v:'--ba:#e0a058',s:`<g transform="rotate(-24 100 106)"><rect class="a" x="10" y="72" width="180" height="68" rx="34"/><path class="h" d="M44 84Q62 92 64 124 42 116 44 84ZM82 82Q100 92 102 126 80 116 82 82ZM120 82Q138 92 140 126 118 116 120 82Z"/></g>`},
+ roll:{n:'ロールパン',s:`<ellipse class="a" cx="46" cy="118" rx="30" ry="28"/><ellipse class="a" cx="154" cy="118" rx="30" ry="28"/><ellipse class="b" cx="68" cy="112" rx="32" ry="42"/><ellipse class="b" cx="132" cy="112" rx="32" ry="42"/><ellipse class="a" cx="100" cy="108" rx="34" ry="54"/><path class="h" d="M84 78Q96 64 110 68 96 76 92 94 82 94 84 78Z"/>`},
+ bagel:{n:'ベーグル',v:'--ba:#dfa362',s:`<path class="a" fill-rule="evenodd" d="M100 40A72 65 0 1 0 100.1 40ZM100 86A24 19 0 1 1 99.9 86Z"/><path class="h" d="M44 92Q54 64 86 56 68 72 60 96 48 104 44 92Z"/><g class="d">${dots([[104,60],[126,66],[144,84],[152,108],[140,132],[116,148],[88,150],[62,138],[118,76],[132,112],[76,78]],3.5,'#fff6df')}</g>`},
+ creampan:{n:'クリームパン',s:`<path class="a" d="M26 116C22 70 62 46 104 48 148 50 180 78 175 116 173 146 158 154 144 146 136 168 116 166 108 154 96 170 74 166 70 150 50 162 28 148 26 116Z"/><path class="ln" d="M144 146V120M107 154V124M70 150V122"/><path class="h" d="M48 90Q62 66 92 62 72 76 64 94 52 102 48 90Z"/>`},
+ hotdog:{n:'ホットドッグ',s:`<rect class="b" x="24" y="58" width="152" height="70" rx="35"/><rect x="10" y="78" width="180" height="44" rx="22" fill="#e08a72" stroke="var(--st)" stroke-width="5"/><path class="a" d="M22 112Q100 128 178 112C182 146 160 158 134 158H66C40 158 18 146 22 112Z"/><path class="d" d="M34 98Q46 84 58 98T82 98 106 98 130 98 154 98 168 96" fill="none" stroke="#fbd45f" stroke-width="8" stroke-linecap="round"/>`}
+};
+
+const $ = id => document.getElementById(id);
+const game=$('game'), table=$('table'), sheep=$('sheep'), startBtn=$('start');
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+const mood = m => { sheep.dataset.m = m; };
+
+// ----- パンを5つえらぶ -----
+const keys = Object.keys(BREADS);
+for (let i=keys.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [keys[i],keys[j]]=[keys[j],keys[i]]; }
+const breads = keys.slice(0,5).map((k,i)=>{
+  const b=BREADS[k], el=document.createElement('button');
+  el.className='bread idle'; el.setAttribute('aria-label',b.n); el.style.cssText=`--dl:${i*.5}s;${b.v||''}`;
+  el.innerHTML=`<span class="plate"></span><span class="fly"><div class="puff"><svg viewBox="0 0 200 200" aria-hidden="true">
+   <mask id="k${i}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="220" height="220"><rect x="-10" y="-10" width="220" height="220" fill="#fff"/><g class="bite" fill="#000" visibility="hidden"><circle cx="66" cy="44" r="27"/><circle cx="100" cy="56" r="29"/><circle cx="134" cy="44" r="27"/></g><g class="bite" fill="#000" visibility="hidden"><rect x="-10" y="-10" width="220" height="100"/><circle cx="34" cy="90" r="25"/><circle cx="78" cy="98" r="26"/><circle cx="122" cy="98" r="26"/><circle cx="166" cy="90" r="25"/></g></mask>
+   <g mask="url(#k${i})">${b.s}</g></svg></div></span>
+   <span class="steam"><svg viewBox="0 0 200 70"><path d="M70 60Q58 46 70 34T70 10M100 60Q88 46 100 34T100 10M130 60Q118 46 130 34T130 10"/></svg></span><span class="badge"></span>`;
+  table.appendChild(el);
+  return el;
+});
+
+// ----- 音（すべて端末の中で合成） -----
+let ac=null;
+function unlock(){
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=='running') ac.resume().catch(()=>{}); }catch(e){}
+}
+function tone(f,t0=0,len=.35,vol=.12,to=f,type='sine'){
+  if(!ac||ac.state!=='running') return;
+  const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+len+.02);
+}
+const sTap = ()=>tone(260,0,.16,.12,420);
+let lastPoyo=0;
+const sPoyo= ()=>{ const n=performance.now(); if(n-lastPoyo<90) return; lastPoyo=n; tone(420,0,.14,.07,300); };
+const sDing= i=>{ const f=[523,587,659,698,784][i]; tone(f,0,.5,.12); tone(f*2,.02,.4,.05); };
+const sMunch=()=>{ tone(190,0,.09,.16,110,'triangle'); tone(170,.15,.09,.12,100,'triangle'); };
+
+// ----- 声（端末内の日本語の女性音声だけを使う。通信する音声は使わない） -----
+const synth = window.speechSynthesis || null;
+const FEMALE=/kyoko|o-?ren|nanami|haruka|ayumi|sayaka|mizuki|shiori|aoi|mayu|sakura|flo\b|sandy|shelley|grandma|female|女性/i;
+const MALE=/otoya|hattori|ichiro|keita|daichi|naoki|eddy|reed|rocko|grandpa|(^|[^e])male|男性/i;
+function pickVoice(){
+  if(!synth) return null;
+  const v=synth.getVoices().filter(x=>/^ja/i.test(x.lang)&&x.localService);
+  const id=x=>x.name+' '+x.voiceURI;
+  return v.find(x=>/kyoko|nanami|o-?ren/i.test(id(x))) || v.find(x=>FEMALE.test(id(x))) || v.find(x=>!MALE.test(id(x))) || null;
+}
+if(synth){ try{ synth.getVoices(); synth.addEventListener&&synth.addEventListener('voiceschanged',()=>synth.getVoices()); }catch(e){} }
+let keep=null; // 読み上げ中に破棄されないように保持
+function say(text,max=2200){
+  return new Promise(res=>{
+    const v=pickVoice(); if(!v) return res();
+    const timer=setTimeout(res,max), done=()=>{clearTimeout(timer);res();};
+    try{
+      const u=keep=new SpeechSynthesisUtterance(text);
+      u.voice=v; u.lang=v.lang; u.rate=VOICE_RATE; u.pitch=VOICE_PITCH; u.onend=u.onerror=done;
+      synth.resume(); synth.speak(u);
+    }catch(e){ done(); }
+  });
+}
+
+// ----- 進行 -----
+let started=false, phase='play', count=0, running=false;
+const queue=[], tapped=new Set();
+
+function start(){
+  if(started) return; started=true;
+  unlock(); startBtn.hidden=true; tone(523,0,.25,.1); tone(784,.12,.35,.1);
+  say(SAY.start);
+}
+startBtn.addEventListener('pointerup',start);
+startBtn.addEventListener('touchend',start);
+startBtn.addEventListener('click',start);
+
+function tap(el){
+  if(!started||phase!=='play') return;
+  if(tapped.has(el)){                     // もう数えたパンは、ぷにっとするだけ
+    sPoyo();
+    if(el.classList.contains('baked')) el.querySelector('.puff').animate([{transform:'scale(1)'},{transform:'scale(1.12,.86)'},{transform:'scale(.95,1.06)'},{transform:'scale(1)'}],{duration:320});
+    return;
+  }
+  tapped.add(el); el.classList.remove('idle'); el.classList.add('baking'); sTap();
+  queue.push({el,at:performance.now()}); run();
+}
+async function run(){                     // 同時タッチでも1つずつ順番に数える
+  if(running) return; running=true;
+  while(queue.length){
+    const {el,at}=queue.shift();
+    await wait(Math.max(0,650-(performance.now()-at)));
+    const i=count++;
+    el.querySelector('.badge').textContent=count;
+    el.classList.remove('baking'); el.classList.add('baked');
+    mood('chew'); sDing(i);
+    await wait(180);
+    await Promise.all([say(NUMS[i]),wait(800)]);
+    mood('smile');
+  }
+  running=false;
+  if(count===5&&phase==='play'){ phase='eat'; feast(); }
+}
+async function feast(){
+  await wait(700);
+  game.classList.add('feast');
+  await Promise.all([say(SAY.eat),wait(900)]);
+  for(const el of breads){
+    const fly=el.querySelector('.fly'), bites=el.querySelectorAll('.bite');
+    const f=fly.getBoundingClientRect(), m=sheep.getScreenCTM(); // ひつじの口の位置へ運ぶ
+    const k=Math.min(1,m.a*125/f.height);
+    const dx=m.e+m.a*150-(f.left+f.width/2), dy=m.f+m.d*174+f.height*k*.2-(f.top+f.height/2);
+    const to=`translate(${dx}px,${dy}px) scale(${k})`;
+    mood('open'); tone(400,0,.3,.06,640);
+    fly.animate([{transform:'none'},{transform:to}],{duration:480,easing:'ease-in-out',fill:'forwards'});
+    await wait(560);
+    for(const b of bites){ b.setAttribute('visibility','visible'); mood('chew'); sMunch(); await wait(420); mood('open'); await wait(90); }
+    fly.style.visibility='hidden'; mood('chew'); sMunch(); await wait(420);
+  }
+  mood('smile'); await wait(300);
+  mood('chew'); await Promise.all([say(SAY.end,3000),wait(1200)]);
+  await wait(500);
+  phase='end'; mood('sleep'); game.classList.add('night');
+  [659,587,523,392].forEach((n,i)=>tone(n,i*.42,.8,.07));
+}
+
+breads.forEach(el=>{
+  el.addEventListener('pointerdown',e=>{ e.preventDefault(); unlock(); tap(el); });
+  el.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&!e.repeat){ e.preventDefault(); tap(el);} });
+});
+addEventListener('pointerup',()=>{ if(started) unlock(); });
+['touchmove','gesturestart','contextmenu','dblclick','dragstart','selectstart'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&synth) synth.cancel(); else if(started) unlock(); });
+})();
+</script>
+</body>
+</html>
